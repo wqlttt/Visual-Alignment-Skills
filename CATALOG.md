@@ -69,8 +69,8 @@ Each entry: the symptom (what the measurement shows), the cause, and the fix. En
 
 ### A compensation added on instinct crosses the line
 - **Symptom**: after `-.04em` on the price "¥10", its ink is 1.1px left of the line.
-- **Cause**: the "¥" in Bricolage Grotesque has almost no side bearing to begin with.
-- **Fix**: remove the compensation. Lesson: compensate only what is measured outside tolerance.
+- **Cause**: the compensation was a guess. Measured again with the page's own fonts loaded, the "¥" needs none.
+- **Fix**: remove the compensation. Lesson: compensate only what is measured outside tolerance, with the real font (see "The page's fonts did not load" below).
 
 ### A large heading looks indented
 - **Symptom**: a 57px heading on the same line as 16px body text looks indented.
@@ -137,6 +137,26 @@ Each entry: the symptom (what the measurement shows), the cause, and the fix. En
 - **Symptom**: the first-line midlines of three pricing cards measured 1515.9 / 1515.9 / 1511.2 when they were in fact aligned.
 - **Cause**: in a flex container, a marker inserted next to the text becomes its own flex item and is centred vertically instead of sitting on the baseline. Deriving the baseline from a Range's `top + fontBoundingBoxAscent` is also off by a few px, because CJK text is drawn with a fallback font.
 - **Fix**: `measure.js` wraps the text node in an inline span for a moment, puts the marker inside the span, and restores everything after measuring.
+
+### The page's fonts did not load
+- **Symptom**: every Latin measurement on a page was a little off, and a compensation that looked right was wrong.
+- **Cause**: the page was opened from `file://`, and its `@font-face` URLs were absolute (`/static/fonts/...`), so the web fonts never loaded and the browser measured a fallback font.
+- **Fix**: serve the page over HTTP (a local server, or Playwright `route` with the files and a mocked API), and wait for `document.fonts.ready`. Check `document.fonts` for `status === 'loaded'` before trusting ink values.
+
+### Insets measured from the wrong glyph
+- **Symptom**: a CTA's bottom inset reported 52.7px against 41px on the left; the real gap was 45.6px.
+- **Cause**: the bottom was taken from the last glyph in document order, which was the label of a button vertically centred beside the text, not the lowest ink. A trailing 。 has the same effect, since it draws nothing below the baseline.
+- **Fix**: `insets()` takes the vertical ink of every glyph and uses the lowest and highest.
+
+### Transparent borders counted as painted
+- **Symptom**: a card's left inset reported 5px while its text started at 14.5px.
+- **Cause**: a text button keeps a 1px transparent border for layout, and its box (pulled 9px left by a negative margin) was counted as something drawn.
+- **Fix**: `insets()` counts a border or background only when its colour is visible.
+
+### min-height hides line-height compensation
+- **Symptom**: after compensating line-height on the last line, the bottom inset grew (26.4px → 28.2px) instead of shrinking.
+- **Cause**: the cards had `min-height`; the compensated content was now shorter than it, and the leftover went to the bottom.
+- **Fix**: let content set the height (drop `min-height`), or compensate against the min-height.
 
 ### A selector picks up elements that are not in the column
 - **Symptom**: a segment of a segmented control was counted as a line on the card's content edge and reported 331px off.

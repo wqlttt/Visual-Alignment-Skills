@@ -135,14 +135,25 @@
      elements that paint something (a background, a border, an image, an svg, a form control). */
   function insets(card) {
     card = q(card); var cb = contentBox(card), box = {l: Infinity, r: -Infinity, t: Infinity, b: -Infinity};
-    var a = glyphs(card);
-    a.forEach(function (x) { box.l = Math.min(box.l, x.inkL); box.r = Math.max(box.r, x.inkR); });
-    if (a.length) { box.t = Math.min(box.t, withVertical(a[0], false).inkT); box.b = Math.max(box.b, withVertical(a[a.length - 1], true).inkB); }
+    // Vertical ink of every glyph, not just the first and last in document order: the last glyph may be a
+    // button label centred beside the text, or a 。 that draws nothing below the baseline. The distance from a
+    // glyph's layout box to its baseline is the same for every glyph of one text node, so it is measured once
+    // per node.
+    var a = glyphs(card), off = new Map();
+    a.forEach(function (x) {
+      box.l = Math.min(box.l, x.inkL); box.r = Math.max(box.r, x.inkR);
+      if (!off.has(x.node)) off.set(x.node, baseline(x.node, false) - x.box.top);
+      var y = x.box.top + off.get(x.node);
+      box.t = Math.min(box.t, y - x.m.actualBoundingBoxAscent); box.b = Math.max(box.b, y + x.m.actualBoundingBoxDescent);
+    });
     qa('*', card).forEach(function (el) {
       if (!visible(el)) return;
-      var s = getComputedStyle(el), paints = /^(SVG|IMG|VIDEO|CANVAS|INPUT|SELECT|TEXTAREA|PICTURE)$/i.test(el.tagName) ||
-        (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent') || s.backgroundImage !== 'none' ||
-        parseFloat(s.borderTopWidth) + parseFloat(s.borderLeftWidth) > 0;
+      // a border or background counts only when it can be seen: a transparent border (a text button that keeps
+      // its border width for layout) paints nothing, and counting it reported a 5px inset where the text was at 14px
+      var s = getComputedStyle(el), seen = function (c) { return c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c); };
+      var paints = /^(SVG|IMG|VIDEO|CANVAS|INPUT|SELECT|TEXTAREA|PICTURE)$/i.test(el.tagName) ||
+        seen(s.backgroundColor) || s.backgroundImage !== 'none' ||
+        ['Top', 'Right', 'Bottom', 'Left'].some(function (k) { return parseFloat(s['border' + k + 'Width']) > 0 && s['border' + k + 'Style'] !== 'none' && seen(s['border' + k + 'Color']); });
       if (!paints) return;
       var r = el.getBoundingClientRect();
       box.l = Math.min(box.l, r.left); box.r = Math.max(box.r, r.right); box.t = Math.min(box.t, r.top); box.b = Math.max(box.b, r.bottom);
