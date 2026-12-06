@@ -4,8 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Visual alignment demo</title>
-<!-- A small page for scripts/example.config.json. It has deliberate faults, each marked FAULT, so a run of
-     run.py shows what a failing check looks like. Fix them to see every check pass. -->
+<!--
+  What this page is for
+  ---------------------
+  A practice target for scripts/run.py. It contains alignment faults on purpose, so that running
+
+      python scripts/run.py scripts/example.config.json
+
+  shows what failing checks look like. The same page with ?fixed in the URL turns on the corrected CSS
+  (the html.fixed rules below), and the same run against it passes every check:
+
+      python scripts/run.py scripts/example.config.json --url "examples/demo.html?fixed"
+
+  Open it in a browser to see the difference by eye: demo.html, demo.html?fixed, and add &guides (or
+  ?guides) to draw the reference lines. Each fault is numbered; the panel at the bottom of the page and
+  the README explain each one.
+-->
+<script>
+  // ?fixed applies the corrections, ?guides draws the reference lines
+  if (/[?&]fixed\b/.test(location.search)) document.documentElement.classList.add('fixed');
+  if (/[?&]guides\b/.test(location.search)) document.documentElement.classList.add('guides');
+</script>
 <style>
 :root{--pad:20px;--gap:14px}
 *{box-sizing:border-box}
@@ -14,23 +33,53 @@ body{margin:0;font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif;color:
 h1{font-size:2.4rem;line-height:1.2;margin:0 0 8px;text-align:center}
 .lede{margin:0 0 40px;color:#4A6670;text-align:center}
 h2{font-size:1.4rem;line-height:1.3;margin:0 0 16px}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);align-items:start}   /* FAULT: start, not stretch */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
 @media (max-width:700px){.cards{grid-template-columns:1fr}}
 .card{background:#fff;border:1px solid #D5E4E7;border-radius:14px;padding:var(--pad);display:flex;flex-direction:column;gap:10px}
 .card h3{margin:0;font-size:1.05rem;line-height:1.3}
 .card p{margin:0;color:#4A6670;font-size:.92rem}
 .card .btn{align-self:flex-start;height:34px;padding:0 14px;border:1px solid #0E7C86;border-radius:10px;background:#0E7C86;color:#fff;font:inherit;font-size:.9rem}
-.card.wide{padding:16px}                                                                                     /* FAULT: a different padding */
 .seg{display:grid;grid-template-columns:1fr 1fr;margin-top:40px;max-width:320px;border:1px solid #BCD2D6;border-radius:10px;overflow:hidden}
 .seg span{padding:8px;text-align:center;font-size:.9rem}
 .seg span:first-child{background:#0E7C86;color:#fff}
 .ring{width:40px;height:40px;border-radius:50%;border:2px solid #0E7C86;position:relative;margin-top:24px}
-.ring i{position:absolute;width:12px;height:12px;border-radius:50%;background:#0E7C86;top:12px;left:13px}    /* FAULT: hand-tuned, 1px right */
+.ring i{position:absolute;width:12px;height:12px;border-radius:50%;background:#0E7C86}
+
+/* ---------- the faults (each one is undone by an html.fixed rule further down) ---------- */
+.cards{align-items:start}             /* FAULT 1: cards keep their own height, so heights and button bottoms differ */
+.card.wide{padding:16px}              /* FAULT 2: one card has a different padding, so its text starts 4px earlier */
+.ring i{top:12px;left:13px}           /* FAULT 3: dot placed by hand, 1px right of the ring's centre */
+/* FAULT 4: no line-height compensation, so the heading's ink sits ~4px lower than the 20px padding (see insets) */
+/* FAULT 5: no side-bearing compensation on h2, whose first glyph's ink starts ~1.6px right of the page edge */
+
+/* ---------- the corrections, turned on by ?fixed ---------- */
+html.fixed .cards{align-items:stretch;grid-auto-rows:1fr}  /* 1: one height per row, and the same height for every row when they wrap */
+html.fixed .card .btn{margin-top:auto}                     /* 1: the button goes to the bottom, so bottoms line up */
+html.fixed .card.wide{padding:var(--pad)}                  /* 2: one padding for every card */
+html.fixed .ring i{inset:0;margin:auto}                    /* 3: centred by the browser, not by hand */
+html.fixed .card h3{text-box:trim-start cap alphabetic}    /* 4: trim the space above the capital height */
+html.fixed h2{margin-left:-.07em}                          /* 5: measured with the system font; re-measure on yours */
+
+/* ---------- explanation panel (not measured) ---------- */
+.notes{margin-top:48px;padding:var(--pad);border:1px dashed #BCD2D6;border-radius:14px;font-size:.92rem;color:#4A6670;background:#fff}
+.notes h2{font-size:1.05rem;margin:0 0 8px;color:#0F2A33}
+.notes ol{margin:0;padding-left:1.2em;display:grid;gap:6px}
+.notes code{font-size:.85em;background:#E6F6F7;padding:1px 4px;border-radius:4px}
+.notes .state{display:inline-block;margin-bottom:10px;padding:2px 8px;border-radius:999px;font-size:.8rem;font-weight:600;background:#FBE4E8;color:#B8354C}
+html.fixed .notes .state{background:#E2F3EA;color:#1F7A52}
+.notes .state::after{content:"Faults on: open with ?fixed to see the corrected page"}
+html.fixed .notes .state::after{content:"Fixed: every check passes. Remove ?fixed to see the faults"}
+
+/* reference lines for ?guides: the card content edge (20px) */
+html.guides .card{position:relative}
+html.guides .card::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,#FF7A66 0 4px,transparent 4px 8px) var(--pad) 0/1px 100% no-repeat}
+html.guides .card.wide::after{background-position:16px 0}
+html.fixed.guides .card.wide::after{background-position:var(--pad) 0}
 </style>
 </head>
 <body>
 <main class="page">
-  <h1>Align by eye, prove by number</h1>
+  <h1>Align by eye</h1>
   <p class="lede">Three cards, one segmented control and a ring with a dot.</p>
   <h2>Plans</h2>
   <div class="cards">
@@ -40,6 +89,19 @@ h2{font-size:1.4rem;line-height:1.3;margin:0 0 16px}
   </div>
   <div class="seg"><span>Monthly</span><span>Yearly</span></div>
   <div class="ring"><i></i></div>
+
+  <section class="notes" aria-label="What this demo shows">
+    <span class="state"></span>
+    <h2>What is wrong on this page, and what the script reports</h2>
+    <ol>
+      <li><b>Cards of different heights.</b> The grid uses <code>align-items:start</code>, and on a phone, where the cards stack, each keeps its own height. Reported as <i>row plan cards: height</i> and <i>bottom element edge</i> differing by about 50px. Fix: <code>stretch</code> and <code>grid-auto-rows:1fr</code>, and <code>margin-top:auto</code> on the button.</li>
+      <li><b>One card with a different padding.</b> The Enterprise card has 16px instead of 20px. Reported in <i>insets</i> (left 16 vs 20) and as a 4px gap in <i>first-line midline</i>. Fix: one <code>--pad</code> for every card.</li>
+      <li><b>A dot placed by hand.</b> <code>left:13px</code> puts it 1px right of the ring's centre. Reported as <i>concentric ring and dot: centre offset (1, 0)</i>. Fix: <code>inset:0; margin:auto</code>.</li>
+      <li><b>No line-height compensation.</b> The space above a heading's capital letters makes its ink start about 4px below the 20px padding. Reported in <i>insets</i> as top ≈ 24 while left and bottom are 20. Fix: <code>text-box: trim-start cap alphabetic</code>.</li>
+      <li><b>A glyph's side bearing.</b> The ink of "Plans" starts about 1.6px right of the page edge. Reported as <i>column page left edge</i>. Fix: <code>margin-left:-.07em</code>, a value measured with the system font, so it may differ on your machine.</li>
+    </ol>
+    <p style="margin:10px 0 0">Already right, and reported as passing: the centred heading and subtitle, the corners of the segmented control (the outer <code>overflow:hidden</code> clips the selected segment to 9px = 10px radius − 1px border), and the left edges of each card's title, text and button.</p>
+  </section>
 </main>
 </body>
 </html>

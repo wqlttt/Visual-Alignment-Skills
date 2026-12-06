@@ -2,6 +2,11 @@
 
     python run.py config.json            # report, exit code 1 if anything fails
     python run.py config.json --json     # the raw measurements
+    python run.py config.json --all      # every check, passing ones too
+    python run.py config.json --url "examples/demo.html?fixed"   # same checks, another page
+
+A url without "://" is a file path, relative to the config file (or, with --url, to the current
+directory), and may end in a ?query.
 
 Needs Playwright for Python (pip install playwright && playwright install chromium). If the browsers are
 installed somewhere else, set PLAYWRIGHT_BROWSERS_PATH. No screenshots are taken.
@@ -95,15 +100,24 @@ def check(cfg, pg, tol):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    argv = sys.argv[1:]
+    url_arg = None
+    if "--url" in argv:
+        i = argv.index("--url")
+        if i + 1 >= len(argv):
+            sys.exit("--url needs a value")
+        url_arg = argv[i + 1]
+        del argv[i:i + 2]
+    args = [a for a in argv if not a.startswith("--")]
     if not args:
         print(__doc__)
         sys.exit(2)
     cfg_path = pathlib.Path(args[0]).resolve()
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-    url = cfg["url"]
-    if "://" not in url:  # a path relative to the config file
-        url = (cfg_path.parent / url).resolve().as_uri()
+    url, base = (url_arg, pathlib.Path.cwd()) if url_arg else (cfg["url"], cfg_path.parent)
+    if "://" not in url:  # a file path, optionally with a ?query
+        path, _, query = url.partition("?")
+        url = (base / path).resolve().as_uri() + ("?" + query if query else "")
     tol = {**TOL, **cfg.get("tolerance", {})}
     measure = (HERE / "measure.js").read_text(encoding="utf-8")
     failed, raw = 0, {}
