@@ -1,0 +1,34 @@
+{
+  "url": "../examples/demo.html",
+  "widths": [1440, 1000, 390, 320],
+  "wait": 150,
+  "color_scheme": "light",
+  "local_storage": {},
+  "tolerance": {"edge": 1.0, "center": 0.5, "row": 0.5, "height": 0.5, "inset": 2.0, "radius": 1.0, "concentric": 0.5},
+
+  "columns": [
+    {"name": "page left edge", "line": ".page", "items": ["h2"]},
+    {"name": "card content edge", "each": ".card", "items": ["h3", "p", ".btn"], "mode": "box-left"}
+  ],
+
+  "centered": [
+    {"name": "heading", "el": "h1", "ref": ".page"},
+    {"name": "subtitle", "el": ".lede", "ref": ".page"}
+  ],
+
+  "rows": [
+    {"name": "plan cards", "cards": ".cards > .card", "first": ["h3"], "bottom": ".btn"}
+  ],
+
+  "insets": [
+    {"name": "plan cards", "cards": ".card"}
+  ],
+
+  "radii": [
+    {"name": "segmented control", "outer": ".seg", "inner": "span"}
+  ],
+
+  "concentric": [
+    {"name": "ring and dot", "outer": ".ring", "inner": "i"}
+  ]
+}

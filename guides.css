@@ -1,0 +1,31 @@
+/* Visual alignment: alignment guides for people to check by eye. Off by default.
+ *
+ * Turn on with ?guides in the URL:
+ *   if (/[?&]guides\b/.test(location.search)) document.documentElement.classList.add('guides');
+ *
+ * Each guide is a dashed vertical line drawn as a background on a pseudo-element, so it adds no element,
+ * takes no space, and cannot be clicked. Give the container position:relative (done below) and set the
+ * line positions as custom properties on it. Only one ::after per element, so list all its lines in one rule.
+ */
+html.guides{--guide:repeating-linear-gradient(to bottom,#FF7A66 0 4px,transparent 4px 8px)}
+
+/* Example 1, a sidebar with an icon line and a text line (positions from the sidebar's left edge) */
+html.guides .side{position:fixed}               /* already positioned: keep it */
+html.guides .side::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:var(--guide) 22px 0/1px 100% no-repeat,   /* icon line: left edge of the icons */
+             var(--guide) 51px 0/1px 100% no-repeat}   /* text line: where every label starts */
+
+/* Example 2, the content line inside each card (= its padding) */
+html.guides .card{position:relative}
+html.guides .card::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:var(--guide) var(--pad,20px) 0/1px 100% no-repeat}
+
+/* Example 3, a horizontal line shared by a row of cards (the first line's middle, measured from the row's top) */
+html.guides .row{position:relative}
+html.guides .row::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:repeating-linear-gradient(to right,#FF7A66 0 4px,transparent 4px 8px) 0 var(--first-mid,32px)/100% 1px no-repeat}
+
+/* Example 4, the page's left and right content edges (on a max-width centred container with padding) */
+html.guides .page{position:relative}
+html.guides .page::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:var(--guide) var(--gut,32px) 0/1px 100% no-repeat,var(--guide) calc(100% - var(--gut,32px)) 0/1px 100% no-repeat}
